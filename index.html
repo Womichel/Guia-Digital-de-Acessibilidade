@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia de Acessibilidade - São João D'Aliança</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --success: #27ae60;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+            --light: #ecf0f1;
+            --dark: #34495e;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 2rem 0;
+            text-align: center;
+            border-radius: 15px;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        header h1 {
+            color: var(--primary);
+            font-size: 2.8rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        header p {
+            color: var(--dark);
+            font-size: 1.2rem;
+            opacity: 0.8;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 968px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            height: fit-content;
+        }
+
+        .card h2 {
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.5rem;
+        }
+
+        .filtros {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .filtro-btn {
+            padding: 0.8rem 1.5rem;
+            border: 2px solid var(--secondary);
+            background: white;
+            color: var(--secondary);
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filtro-btn.active, .filtro-btn:hover {
+            background: var(--secondary);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3);
+        }
+
+        .estabelecimentos-lista {
+            max-height: 600px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .estabelecimento-card {
+            border: 2px solid #e3f2fd;
+            padding: 1.5rem;
+            margin: 1rem 0;
+            border-radius: 12px;
+            background: white;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .estabelecimento-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            border-color: var(--secondary);
+        }
+
+        .estabelecimento-card h3 {
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            font-size: 1.3rem;
+        }
+
+        .estabelecimento-card .endereco {
+            color: #666;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .acessibilidade-itens {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 0.8rem;
+            margin: 1rem 0;
+        }
+
+        .item-acessibilidade {
+            padding: 0.6rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .item-acessibilidade.sim {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .item-acessibilidade.nao {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .item-acessibilidade.elevador {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        #map {
+            height: 600px;
+            width: 100%;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, var(--secondary), #2980b9);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        footer {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            text-align: center;
+            padding: 2rem;
+            border-radius: 15px;
+            margin-top: 2rem;
+            color: var(--dark);
+        }
+
+        /* Modal para informações do clique no mapa */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .modal-header h3 {
+            color: var(--primary);
+            margin: 0;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .localizacao-info {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .estabelecimentos-proximos {
+            margin-top: 1rem;
+        }
+
+        .estabelecimento-proximo {
+            border: 1px solid #ddd;
+            padding: 1rem;
+            margin: 0.5rem 0;
+            border-radius: 8px;
+            background: white;
+        }
+
+        /* Scrollbar personalizada */
+        .estabelecimentos-lista::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .estabelecimentos-lista::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .estabelecimentos-lista::-webkit-scrollbar-thumb {
+            background: var(--secondary);
+            border-radius: 10px;
+        }
+
+        .estabelecimentos-lista::-webkit-scrollbar-thumb:hover {
+            background: #2980b9;
+        }
+
+        .destaque-rua {
+            background: linear-gradient(135deg, #ffeaa7, #fab1a0) !important;
+            border: 2px solid #e17055 !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>♿ Guia de Acessibilidade</h1>
+            <p>São João D'Aliança - GO | Mapeamento completo da acessibilidade urbana</p>
+            <p style="font-size: 0.9rem; margin-top: 10px;">📍 Clique em qualquer lugar do mapa para ver informações detalhadas</p>
+        </header>
+
+        <div class="main-content">
+            <div class="card">
+                <h2>🏢 Estabelecimentos Catalogados</h2>
+                
+                <div class="filtros">
+                    <button class="filtro-btn active" data-filtro="todos">
+                        📋 Todos
+                    </button>
+                    <button class="filtro-btn" data-filtro="rampa">
+                        ♿ Com Rampa
+                    </button>
+                    <button class="filtro-btn" data-filtro="banheiro">
+                        🚻 Banheiro Adaptado
+                    </button>
+                    <button class="filtro-btn" data-filtro="piso">
+                        🔵 Com Piso Tátil
+                    </button>
+                </div>
+
+                <div id="lista" class="estabelecimentos-lista">
+                    <!-- Os estabelecimentos serão carregados aqui via JavaScript -->
+                </div>
+
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="stat-number" id="total-estabelecimentos">0</div>
+                        <div class="stat-label">Estabelecimentos</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="total-acessiveis">0</div>
+                        <div class="stat-label">Totalmente Acessíveis</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="percentual-acessibilidade">0%</div>
+                        <div class="stat-label">Taxa de Acessibilidade</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>🗺️ Mapa de Acessibilidade</h2>
+                <div id="map"></div>
+                <p style="margin-top: 10px; font-size: 0.9rem; color: #666;">
+                    💡 <strong>Dica:</strong> Clique em qualquer lugar do mapa para ver informações detalhadas da área
+                </p>
+            </div>
+        </div>
+
+        <!-- Modal para informações do clique no mapa -->
+        <div id="modalInfo" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>📍 Informações da Localização</h3>
+                    <button class="close-btn" onclick="fecharModal()">×</button>
+                </div>
+                <div id="modalBody">
+                    <!-- Conteúdo será preenchido via JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>📚 Projeto de Atividade Extensionista - UNINTER | CST em Análise e Desenvolvimento de Sistemas</p>
+            <p>🎯 Objetivo: Promover inclusão e acessibilidade em São João D'Aliança</p>
+        </footer>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <script>
+        // Dados completos dos estabelecimentos de São João D'Aliança
+        const estabelecimentos = [
+            {
+                id: 1,
+                nome: "Banco Itaú",
+                endereco: "Av Teotonio F Gracas, 630 - Centro, São João d'Aliança - GO, 73760-000",
+                acessibilidade: {
+                    rampa: true,
+                    banheiro_adaptado: true,
+                    porta_larga: true,
+                    piso_tatil: true,
+                    elevador: false
+                },
+                coordenadas: [-14.7060, -47.5265]
+            },
+            {
+                id: 2,
+                nome: "Posto Aliança",
+                endereco: "GO-118, 206 - São João d'Aliança, GO, 73760-000",
+                acessibilidade: {
+                    rampa: true,
+                    banheiro_adaptado: true,
+                    porta_larga: true,
+                    piso_tatil: false,
+                    elevador: false
+                },
+                coordenadas: [-14.7090, -47.5210]
+            },
+            {
+                id: 3,
+                nome: "Sicoob",
+                endereco: "R. Minas Gerais, Quadra L, Lote Nº 18 A - São João d'Aliança, GO, 73760-000",
+                acessibilidade: {
+                    rampa: true,
+                    banheiro_adaptado: true,
+                    porta_larga: true,
+                    piso_tatil: true,
+                    elevador: false
+                },
+                coordenadas: [-14.7070, -47.5245]
+            },
+            {
+                id: 4,
+                nome: "Farmácia Silva",
+                endereco: "R. Teotônio Fernandes Graça, 550 - Centro, São João d'Aliança - GO, 73760-000",
+                acessibilidade: {
+                    rampa: true,
+                    banheiro_adaptado: false,
+                    porta_larga: true,
+                    piso_tatil: false,
+                    elevador: false
+                },
+                coordenadas: [-14.7063, -47.5262]
+            },
+            {
+                id: 5,
+                nome: "Posto Gálica",
+                endereco: "R. Teotônio Fernandes Graça, 1232 - Centro, São João d'Aliança - GO, 73760-000",
+                acessibilidade: {
+                    rampa: true,
+                    banheiro_adaptado: true,
+                    porta_larga: true,
+                    piso_tatil: false,
+                    elevador: false
+                },
+                coordenadas: [-14.7100, -47.5205]
+            },
+            {
+                id: 6,
+                nome: "Prefeitura Municipal",
+                endereco: "R. Goiás, 629 - Centro, São João d'Aliança - GO, 73760-000",
+                acessibilidade: {
+                    rampa: true,
+                    banheiro_adaptado: true,
+                    porta_larga: true,
+                    piso_tatil: false,
+                    elevador: false
+                },
+                coordenadas: [-14.7055, -47.5255]
+            },
+            {
+                id: 7,
+                nome: "Supermercado Leve Mais",
+                endereco: "São João d'Aliança, GO, 73760-000",
+                acessibilidade: {
+                    rampa: true,
+                    banheiro_adaptado: false,
+                    porta_larga: true,
+                    piso_tatil: false,
+                    elevador: false
+                },
+                coordenadas: [-14.7045, -47.5240]
+            },
+            {
+                id: 8,
+                nome: "Supermercado Almeida",
+                endereco: "Avenida Teotonio Fernandes Graças, n1057 Ao lado da Casa Rural, São João d'Aliança - GO, 73760-000",
+                acessibilidade: {
+                    rampa: false,
+                    banheiro_adaptado: true,
+                    porta_larga: true,
+                    piso_tatil: false,
+                    elevador: true
+                },
+                coordenadas: [-14.7095, -47.5215]
+            },
+            {
+                id: 9,
+                nome: "Rua com Piso Tátil - Destaque",
+                endereco: "R. Joaquim Roberto dos Santos - São João d'Aliança",
+                acessibilidade: {
+                    rampa: false,
+                    banheiro_adaptado: false,
+                    porta_larga: false,
+                    piso_tatil: true,
+                    elevador: false
+                },
+                coordenadas: [-14.7050, -47.5270],
+                tipo: "rua"
+            }
+        ];
+
+        // Variáveis globais
+        let map;
+        let markers = [];
+        let clickMarker = null;
+
+        // Inicialização do mapa
+        function inicializarMapa() {
+            // Centraliza em São João D'Aliança
+            map = L.map('map').setView([-14.7086, -47.5250], 14);
+            
+            // Camada do mapa
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors | Desenvolvido para UNINTER',
+                maxZoom: 18
+            }).addTo(map);
+            
+            // Adiciona marcadores para cada estabelecimento
+            estabelecimentos.forEach(estabelecimento => {
+                let corIcone;
+                if (estabelecimento.tipo === "rua") {
+                    corIcone = 'orange';
+                } else {
+                    // Calcula pontuação de acessibilidade
+                    const pontuacao = Object.values(estabelecimento.acessibilidade).filter(v => v === true).length;
+                    if (pontuacao >= 4) corIcone = 'green';
+                    else if (pontuacao >= 2) corIcone = 'blue';
+                    else corIcone = 'red';
+                }
+
+                const iconePersonalizado = L.divIcon({
+                    html: `<div style="background-color: ${corIcone}; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>`,
+                    className: 'marker-personalizado',
+                    iconSize: [20, 20],
+                    iconAnchor: [10, 10]
+                });
+
+                const marker = L.marker(estabelecimento.coordenadas, { icon: iconePersonalizado })
+                    .addTo(map)
+                    .bindPopup(`
+                        <div style="min-width: 250px;">
+                            <h3 style="margin: 0 0 10px 0; color: #2c3e50;">${estabelecimento.nome}</h3>
+                            <p style="margin: 0 0 10px 0; font-size: 12px; color: #666;">${estabelecimento.endereco}</p>
+                            <div style="display: grid; gap: 5px; font-size: 12px;">
+                                <div>♿ Rampa: ${estabelecimento.acessibilidade.rampa ? '✅' : '❌'}</div>
+                                <div>🚻 Banheiro: ${estabelecimento.acessibilidade.banheiro_adaptado ? '✅' : '❌'}</div>
+                                <div>🚪 Porta Larga: ${estabelecimento.acessibilidade.porta_larga ? '✅' : '❌'}</div>
+                                <div>🔵 Piso Tátil: ${estabelecimento.acessibilidade.piso_tatil ? '✅' : '❌'}</div>
+                                ${estabelecimento.acessibilidade.elevador ? '<div>🔼 Elevador: ✅</div>' : ''}
+                            </div>
+                        </div>
+                    `);
+                
+                markers.push(marker);
+            });
+
+            // Adiciona evento de clique no mapa
+            map.on('click', function(e) {
+                mostrarInformacoesLocalizacao(e.latlng);
+            });
+        }
+
+        // Mostra informações quando clica no mapa
+        function mostrarInformacoesLocalizacao(latlng) {
+            // Remove marcador anterior
+            if (clickMarker) {
+                map.removeLayer(clickMarker);
+            }
+
+            // Adiciona novo marcador no local clicado
+            clickMarker = L.marker(latlng, {
+                icon: L.divIcon({
+                    html: '<div style="background-color: #e74c3c; width: 25px; height: 25px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 10px rgba(0,0,0,0.3);"></div>',
+                    iconSize: [25, 25],
+                    iconAnchor: [12, 12]
+                })
+            }).addTo(map);
+
+            // Encontra estabelecimentos próximos (dentro de 1km)
+            const estabelecimentosProximos = encontrarEstabelecimentosProximos(latlng, 1000);
+            
+            // Preenche o modal com as informações
+            const modalBody = document.getElementById('modalBody');
+            modalBody.innerHTML = `
+                <div class="localizacao-info">
+                    <p><strong>📍 Coordenadas:</strong> ${latlng.lat.toFixed(6)}, ${latlng.lng.toFixed(6)}</p>
+                    <p><strong>🗺️ Localização clicada no mapa</strong></p>
+                </div>
+
+                <div class="estabelecimentos-proximos">
+                    <h4>🏢 Estabelecimentos Próximos (1km):</h4>
+                    ${estabelecimentosProximos.length > 0 ? 
+                        estabelecimentosProximos.map(estab => `
+                            <div class="estabelecimento-proximo">
+                                <h5>${estab.estabelecimento.nome}</h5>
+                                <p style="font-size: 0.9rem; color: #666;">${estab.estabelecimento.endereco}</p>
+                                <p style="font-size: 0.8rem; margin: 5px 0;">
+                                    <strong>Distância:</strong> ${estab.distancia.toFixed(0)} metros
+                                </p>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 0.8rem;">
+                                    <span>♿ Rampa: ${estab.estabelecimento.acessibilidade.rampa ? '✅' : '❌'}</span>
+                                    <span>🚻 Banheiro: ${estab.estabelecimento.acessibilidade.banheiro_adaptado ? '✅' : '❌'}</span>
+                                    <span>🚪 Porta: ${estab.estabelecimento.acessibilidade.porta_larga ? '✅' : '❌'}</span>
+                                    <span>🔵 Piso: ${estab.estabelecimento.acessibilidade.piso_tatil ? '✅' : '❌'}</span>
+                                </div>
+                            </div>
+                        `).join('') : 
+                        '<p style="color: #666; font-style: italic;">Nenhum estabelecimento catalogado nesta área.</p>'
+                    }
+                </div>
+
+                <div style="margin-top: 1rem; padding: 1rem; background: #e8f4fc; border-radius: 8px;">
+                    <h5>📊 Estatísticas da Área:</h5>
+                    <p>• Total de estabelecimentos próximos: <strong>${estabelecimentosProximos.length}</strong></p>
+                    <p>• Com rampas: <strong>${estabelecimentosProximos.filter(e => e.estabelecimento.acessibilidade.rampa).length}</strong></p>
+                    <p>• Com banheiros adaptados: <strong>${estabelecimentosProximos.filter(e => e.estabelecimento.acessibilidade.banheiro_adaptado).length}</strong></p>
+                </div>
+            `;
+
+            // Mostra o modal
+            document.getElementById('modalInfo').style.display = 'flex';
+        }
+
+        // Encontra estabelecimentos próximos a uma coordenada
+        function encontrarEstabelecimentosProximos(latlng, raioMetros) {
+            const resultados = [];
+            
+            estabelecimentos.forEach(estabelecimento => {
+                const distancia = calcularDistancia(
+                    latlng.lat, latlng.lng,
+                    estabelecimento.coordenadas[0], estabelecimento.coordenadas[1]
+                );
+                
+                if (distancia <= raioMetros) {
+                    resultados.push({
+                        estabelecimento: estabelecimento,
+                        distancia: distancia
+                    });
+                }
+            });
+
+            // Ordena por distância
+            return resultados.sort((a, b) => a.distancia - b.distancia);
+        }
+
+        // Calcula distância entre duas coordenadas (fórmula de Haversine)
+        function calcularDistancia(lat1, lon1, lat2, lon2) {
+            const R = 6371000; // Raio da Terra em metros
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = 
+                Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        // Fecha o modal
+        function fecharModal() {
+            document.getElementById('modalInfo').style.display = 'none';
+            if (clickMarker) {
+                map.removeLayer(clickMarker);
+                clickMarker = null;
+            }
+        }
+
+        // Renderiza a lista de estabelecimentos
+        function renderizarLista(filtro = 'todos') {
+            const listaContainer = document.getElementById('lista');
+            listaContainer.innerHTML = '';
+            
+            const estabelecimentosFiltrados = estabelecimentos.filter(estabelecimento => {
+                if (filtro === 'todos') return true;
+                if (filtro === 'rampa') return estabelecimento.acessibilidade.rampa;
+                if (filtro === 'banheiro') return estabelecimento.acessibilidade.banheiro_adaptado;
+                if (filtro === 'piso') return estabelecimento.acessibilidade.piso_tatil;
+                return true;
+            });
+            
+            estabelecimentosFiltrados.forEach(estabelecimento => {
+                const card = document.createElement('div');
+                card.className = `estabelecimento-card ${estabelecimento.tipo === 'rua' ? 'destaque-rua' : ''}`;
+                
+                // Calcula pontuação de acessibilidade
+                const itensAcessibilidade = Object.values(estabelecimento.acessibilidade);
+                const pontuacao = itensAcessibilidade.filter(v => v === true).length;
+                const totalItens = itensAcessibilidade.length;
+                
+                card.innerHTML = `
+                    <h3>${estabelecimento.nome} ${estabelecimento.tipo === 'rua' ? '🌟' : ''}</h3>
+                    <p class="endereco">📍 ${estabelecimento.endereco}</p>
+                    <div class="acessibilidade-itens">
+                        <span class="item-acessibilidade ${estabelecimento.acessibilidade.rampa ? 'sim' : 'nao'}">
+                            ♿ ${estabelecimento.acessibilidade.rampa ? 'Com Rampa' : 'Sem Rampa'}
+                        </span>
+                        <span class="item-acessibilidade ${estabelecimento.acessibilidade.banheiro_adaptado ? 'sim' : 'nao'}">
+                            🚻 ${estabelecimento.acessibilidade.banheiro_adaptado ? 'Banheiro Adaptado' : 'Sem Banheiro Adapt.'}
+                        </span>
+                        <span class="item-acessibilidade ${estabelecimento.acessibilidade.porta_larga ? 'sim' : 'nao'}">
+                            🚪 ${estabelecimento.acessibilidade.porta_larga ? 'Porta Larga' : 'Porta Estreita'}
+                        </span>
+                        <span class="item-acessibilidade ${estabelecimento.acessibilidade.piso_tatil ? 'sim' : 'nao'}">
+                            🔵 ${estabelecimento.acessibilidade.piso_tatil ? 'Piso Tátil' : 'Sem Piso Tátil'}
+                        </span>
+                        ${estabelecimento.acessibilidade.elevador ? `
+                        <span class="item-acessibilidade elevador">
+                            🔼 Com Elevador
+                        </span>
+                        ` : ''}
+                    </div>
+                    <div style="margin-top: 10px; font-size: 0.9rem; color: #666;">
+                        📊 Acessibilidade: ${pontuacao}/${totalItens} itens
+                    </div>
+                `;
+                
+                // Adiciona evento de clique para centralizar no mapa
+                card.addEventListener('click', function() {
+                    map.setView(estabelecimento.coordenadas, 16);
+                    markers[estabelecimento.id - 1].openPopup();
+                });
+                
+                listaContainer.appendChild(card);
+            });
+
+            atualizarEstatisticas(estabelecimentosFiltrados);
+        }
+
+        // Atualiza as estatísticas
+        function atualizarEstatisticas(estabelecimentosFiltrados) {
+            const total = estabelecimentosFiltrados.filter(e => e.tipo !== 'rua').length;
+            const totalmenteAcessiveis = estabelecimentosFiltrados.filter(e => 
+                e.tipo !== 'rua' && 
+                e.acessibilidade.rampa && 
+                e.acessibilidade.banheiro_adaptado && 
+                e.acessibilidade.porta_larga && 
+                e.acessibilidade.piso_tatil
+            ).length;
+
+            const percentual = total > 0 ? Math.round((totalmenteAcessiveis / total) * 100) : 0;
+
+            document.getElementById('total-estabelecimentos').textContent = total;
+            document.getElementById('total-acessiveis').textContent = totalmenteAcessiveis;
+            document.getElementById('percentual-acessibilidade').textContent = percentual + '%';
+        }
+
+        // Event listeners para filtros
+        document.querySelectorAll('.filtro-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.filtro-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                renderizarLista(this.dataset.filtro);
+            });
+        });
+
+        // Fecha modal ao clicar fora
+        document.getElementById('modalInfo').addEventListener('click', function(e) {
+            if (e.target === this) {
+                fecharModal();
+            }
+        });
+
+        // Inicialização quando o DOM estiver carregado
+        document.addEventListener('DOMContentLoaded', function() {
+            inicializarMapa();
+            renderizarLista();
+        });
+    </script>
+</body>
+</html>
